@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login via Webcam</title>
+    <style>
+        video, canvas, img {
+            border: 2px solid black;
+            width: 320px;
+            height: 240px;
+        }
+        .container {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+    </style>
+</head>
+<body>
+    <h2>Login via Webcam</h2>
+
+    <label>Enter Name: </label>
+    <input type="text" id="username" required>
+    <br><br>
+
+    <div class="container">
+        <video id="video" autoplay></video>
+        <canvas id="canvas" width="320" height="240" style="display:none;"></canvas>
+        <img id="matchedImage" src="" alt="Matched Image" style="display:none;">
+    </div>
+    <br>
+    <button id="capture">Capture & Login</button>
+    <br><br>
+
+    <!-- Button to navigate to upload.html -->
+    <button onclick="window.location.href='/upload-image'">Upload New Image</button>
+
+    <script>
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const captureButton = document.getElementById('capture');
+        const usernameInput = document.getElementById('username');
+        const matchedImage = document.getElementById('matchedImage');
+
+        navigator.mediaDevices.getUserMedia({ video: true })
+            .then(stream => { video.srcObject = stream; })
+            .catch(err => { alert("Webcam access denied: " + err); });
+
+        captureButton.addEventListener('click', async () => {
+            if (!usernameInput.value.trim()) {
+                alert("Please enter your name.");
+                return;
+            }
+
+            const context = canvas.getContext('2d');
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            canvas.toBlob(async (blob) => {
+                const formData = new FormData();
+                formData.append("name", usernameInput.value.trim());
+                formData.append("image", blob, "webcam.png");
+
+                const res = await fetch('/webcam-login', { method: 'POST', body: formData });
+                const data = await res.json();
+
+                if (data.match_found) {
+                    alert(`✅ Matched with ${data.matched_name} (distance=${data.distance.toFixed(3)})`);
+                    matchedImage.src = data.image_url;
+                    matchedImage.style.display = "block";
+                } else {
+                    alert("❌ No match found.");
+                    matchedImage.style.display = "none";
+                }
+            }, "image/png");
+        });
+    </script>
+</body>
+</html>

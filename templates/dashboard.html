@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard</title>
+    <script>
+        function deleteEmbedding(name) {
+            if (confirm(`Are you sure you want to delete embedding for ${name}?`)) {
+                fetch('/delete-embedding', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: `name=${encodeURIComponent(name)}`
+                })
+                .then(response => response.text())
+                .then(data => {
+                    alert(data);
+                    location.reload();
+                })
+                .catch(err => alert("Error: " + err));
+            }
+        }
+    </script>
+</head>
+<body>
+    <h2>Dashboard - Saved Embeddings</h2>
+    <button onclick="window.location.href='/upload-image'">Upload New Image</button>
+    <br><br>
+
+    {% if matched_name %}
+        <h3>Last Matched Webcam Image: {{ matched_name }}</h3>
+        <img src="/uploads/{{ matched_name }}" alt="Matched Image" width="200" style="border:2px solid green;">
+        <br><br>
+    {% endif %}
+
+    <table border="1" cellpadding="5">
+        <tr>
+            <th>Name/File</th>
+            <th>Action</th>
+        </tr>
+        {% for name, embedding in embeddings.items() %}
+        <tr {% if matched_name == name %} style="background-color: #90EE90;" {% endif %}>
+            <td>{{ name }}</td>
+            <td>
+                <button onclick="deleteEmbedding('{{ name }}')">Delete</button>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+</body>
+</html>
